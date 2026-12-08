@@ -134,6 +134,8 @@ final class Service
 				'filter' => [
 					'=CURRENCY' => $currency,
 					$filter => $date,
+					// Курс, поправленный руками в ноль, пропускается — берётся следующий до даты.
+					'>RATE' => 0,
 				],
 				'order' => [
 					'DATE_RATE' => 'DESC',

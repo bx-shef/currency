@@ -102,6 +102,11 @@ $rate = Service::rate(['FROM' => 'EUR', 'TO' => 'BYN', 'DATE' => '2026-12-09']);
 Check::same('нулевой курс на дату не берётся — берётся последний до неё', [$rate['RATE'], $rate['RATE_DATE_FROM']], [3.2913, '2026-12-08']);
 
 $given();
+CurrencyRateTable::add('EUR', '2026-12-06', 0.0, 1);
+$rate = Service::rate(['FROM' => 'EUR', 'TO' => 'BYN', 'DATE' => '2026-12-07']);
+Check::same('нулевой курс до даты тоже пропускается — берётся более ранний', [$rate['RATE'], $rate['RATE_DATE_FROM']], [3.301, '2026-12-05']);
+
+$given();
 \Bitrix\Main\Loader::$missing = ['currency'];
 Check::same('«Валюты» не подключились', $error(['FROM' => 'EUR', 'TO' => 'BYN', 'DATE' => '2026-12-08']), ['ERROR_CORE', '500 Internal Server Error']);
 

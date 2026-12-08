@@ -193,6 +193,7 @@ namespace Bitrix\Currency
 					'=CURRENCY' => static fn(array $row): bool => $row['CURRENCY'] === $value,
 					'=DATE_RATE' => static fn(array $row): bool => $row['DATE_RATE'] === $date,
 					'<DATE_RATE' => static fn(array $row): bool => $row['DATE_RATE'] < $date,
+					'>RATE' => static fn(array $row): bool => $row['RATE'] > $value,
 					default => throw new \LogicException('stub CurrencyRateTable: unknown filter '.$key),
 				}));
 			}
