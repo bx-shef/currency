@@ -189,22 +189,23 @@ $module = $given();
 $module->UnInstallDB(['savedata' => 'N']);
 Check::same('savedata = N стирает', Option::get('shef.currency', 'DEF_factor', 'нет'), 'нет');
 
-Check::group('обработчики — те же, что в 1.x');
+Check::group('обработчики — из 1.x, знак BYN и REST «курс на дату»');
 
 $describe = static fn(array $call): string => $call[0].':'.$call[1].' -> '.ltrim($call[3], '\\').'::'.$call[4];
 $handlers = [
 	'main:OnAdminListDisplay -> Shef\\Currency\\Sync\\Events::onAdminListDisplayHandler',
 	'main:OnBeforeProlog -> Shef\\Currency\\Sync\\Events::onBeforePrologHandler',
 	'main:OnProlog -> Shef\\Currency\\Main\\Sign::onPrologHandler',
+	'rest:OnRestServiceBuildDescription -> Shef\\Currency\\Rest\\Service::onRestServiceBuildDescription',
 ];
 
 $module = $given();
 $module->InstallEvents();
-Check::same('ставятся три (два из 1.x и знак BYN)', array_map($describe, EventManager::$registered), $handlers);
+Check::same('ставятся четыре (два из 1.x, знак BYN и REST «курс на дату»)', array_map($describe, EventManager::$registered), $handlers);
 
 $module = $given();
 $module->UnInstallEvents();
-Check::same('снимаются те же три', array_map($describe, EventManager::$unregistered), $handlers);
+Check::same('снимаются те же четыре',array_map($describe, EventManager::$unregistered), $handlers);
 
 Check::group('зависимости');
 

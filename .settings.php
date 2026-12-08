@@ -26,6 +26,9 @@
  * → /bitrix/css/shef.currency, скрипт install/js/shef.currency → /bitrix/js/shef.currency
  * (каталог модуля браузеру закрыт). Подключает их обработчик
  * main:OnProlog (Main\Sign), когда обозначение BYN — «знак».
+ *
+ * rest:OnRestServiceBuildDescription (2.2.0) — метод crm.currency.sh.rate, курс на дату
+ * (Rest\Service). Модуль rest в requireModules не нужен: нет rest — событие не наступает.
  */
 
 return [
@@ -92,6 +95,18 @@ return [
 					'module' => 'shef.currency',
 					'class' => '\Shef\Currency\Main\Sign',
 					'function' => 'onPrologHandler'
+				]
+			],
+			[
+				'isCompatible' => true,
+				'from' => [
+					'module' => 'rest',
+					'event' => 'OnRestServiceBuildDescription'
+				],
+				'to' => [
+					'module' => 'shef.currency',
+					'class' => '\Shef\Currency\Rest\Service',
+					'function' => 'onRestServiceBuildDescription'
 				]
 			]
 		],
