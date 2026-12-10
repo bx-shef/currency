@@ -100,6 +100,11 @@ namespace Bitrix\Main\Web
 {
 	class HttpClient
 	{
+		public static string $body = '';
+		public static int $status = 200;
+		public static array $requests = [];
+		public function get(string $url): string { self::$requests[] = $url; return self::$body; }
+		public function getStatus(): int { return self::$status; }
 		public const HTTP_GET = 'GET';
 		public const HTTP_POST = 'POST';
 
@@ -165,12 +170,13 @@ namespace Bitrix\Currency
 		/** @var list<array> что спрашивали */
 		public static array $queries = [];
 
-		public static function add(string $currency, string $date, float $rate, int $count): int
+		public static function add(string $currency, string $date, float $rate, int $count, ?string $base = null): int
 		{
 			$id = empty(static::$rows) ? 1 : max(array_keys(static::$rows)) + 1;
 			static::$rows[$id] = [
 				'ID' => $id,
 				'CURRENCY' => $currency,
+				'BASE_CURRENCY' => $base ?? CurrencyManager::getBaseCurrency(),
 				'DATE_RATE' => $date,
 				'RATE' => $rate,
 				'RATE_CNT' => $count,
@@ -193,6 +199,9 @@ namespace Bitrix\Currency
 					'=CURRENCY' => static fn(array $row): bool => $row['CURRENCY'] === $value,
 					'=DATE_RATE' => static fn(array $row): bool => $row['DATE_RATE'] === $date,
 					'<DATE_RATE' => static fn(array $row): bool => $row['DATE_RATE'] < $date,
+					'=BASE_CURRENCY' => static fn(array $row): bool => $row['BASE_CURRENCY'] === $value,
+					'>RATE_CNT' => static fn(array $row): bool => $row['RATE_CNT'] > $value,
+					'>RATE' => static fn(array $row): bool => $row['RATE'] > $value,
 					default => throw new \LogicException('stub CurrencyRateTable: unknown filter '.$key),
 				}));
 			}

@@ -713,6 +713,18 @@ namespace Bitrix\Main
 				return Context::getCurrent();
 			}
 
+			public static function getConnection(): object
+			{
+				static $db;
+				return $db ??= new class {
+					public bool $exists = false;
+					public function lock(string $name, int $timeout): bool { return true; }
+					public function unlock(string $name): void {}
+					public function isTableExists(string $name): bool { return $this->exists; }
+					public function dropTable(string $name): void { $this->exists = false; }
+				};
+			}
+
 			public static function getDocumentRoot(): string
 			{
 				return static::$documentRoot;

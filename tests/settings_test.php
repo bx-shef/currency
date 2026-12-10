@@ -106,11 +106,11 @@ foreach($settings['installEvents']['value'] as $i => $event)
 	}
 }
 
-Check::same('обработчиков — три: два из 1.x и знак BYN (2.1.0)', count($settings['installEvents']['value']), 3);
+Check::same('обработчиков — четыре: два из 1.x, знак BYN (2.1.0) и REST «курс на дату» (2.2.0)', count($settings['installEvents']['value']), 4);
 Check::same('каждый обработчик — существующий метод', $brokenHandlers, []);
 
 $fromModules = array_unique(array_map(static fn(array $event): string => $event['from']['module'], $settings['installEvents']['value']));
-Check::same('события только ядра — от shef.uiclear модуль не зависит', array_values($fromModules), ['main']);
+Check::same('события только ядра — от shef.uiclear модуль не зависит', array_values($fromModules), ['main', 'rest']);
 
 Check::group('shef.uiclear нигде не зовут');
 

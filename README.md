@@ -88,6 +88,15 @@ composer require bxshef/currency
 Курсы на завтра появляются после их установки банком; до этого «На завтра»
 ответит «не записаны», и это не сбой.
 
+## Курс на дату через REST
+
+Приложениям Битрикс24 со скоупом `crm` модуль отдаёт курс на прошлую дату —
+штатный `crm.currency.*` знает только текущий. Метод `crm.currency.sh.rate`:
+`FROM`, `TO`, `DATE` (`ГГГГ-ММ-ДД`), `AMOUNT` — необязательно. Курс —
+действующий на дату: на неё, иначе последний до неё. Метод только читает
+таблицу курсов, в НБ РБ не ходит. Подробно —
+[docs/1_api.md](https://github.com/bx-shef/currency/blob/main/docs/1_api.md#rest-курс-на-дату).
+
 ## Настройки
 
 | настройка | по умолчанию | что делает |
@@ -118,6 +127,8 @@ composer require bxshef/currency
 | `\Shef\Currency\Sync\Api` | запрос к `services.nbrb.by/XmlExRates.aspx` |
 | `\Shef\Currency\Main\Rates` | разбор ответа банка и правило, что писать; ядро не нужно |
 | `\Shef\Currency\Sync\Events` | кнопка на странице курсов и её обработка |
+| `\Shef\Currency\Rest\Service` | REST-метод `crm.currency.sh.rate` — курс на дату |
+| `\Shef\Currency\Main\RateQuery` | разбор запроса курса на дату и пересчёт; ядро не нужно |
 
 ```php
 \Bitrix\Main\Loader::includeModule('shef.currency');

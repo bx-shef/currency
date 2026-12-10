@@ -26,6 +26,7 @@ require_once $root.'/tests/stub/autoload.php';
 require_once $root.'/tests/stub/shef.php';
 require_once $root.'/tests/stub/currencylang.php';
 require_once $root.'/tests/assert.php';
+require_once __DIR__.'/stub/cbr.php';
 
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\EventManager;
@@ -61,6 +62,7 @@ if(!class_exists('CModule'))
 
 class CAgent
 {
+	use CbrTestAgent;
 	/** @var string[] чьи агенты сняты */
 	public static array $removed = [];
 
@@ -128,6 +130,8 @@ Check::group('установка ставит агент');
 
 $module = $given();
 Check::same('InstallDB отработал', $module->InstallDB(), true);
+Check::same('таблица истории ЦБ РФ создана', \Bitrix\Main\Application::getConnection()->exists, true);
+Check::same('агент ЦБ РФ ежечасный', array_values(CAgent::$cbrAgents), [3600]);
 Check::same('агент курсов поставлен — выключенным', array_map(
 	static fn(array $agent): array => [$agent['name'], $agent['module'], $agent['active']],
 	\Shef\InSync\Agents\Manager::$installed
@@ -146,6 +150,7 @@ $module = $given();
 CCurrencyLang::$rows = ['ru' => ['FORMAT_STRING' => '# руб.']];
 $module->InstallDB();
 $module->UnInstallDB(['savedata' => 'Y']);
+Check::same('сохранена история ЦБ РФ', \Bitrix\Main\Application::getConnection()->exists, true);
 Check::same('savedata = Y — формат тоже возвращён, прежний остаётся в настройках', [CCurrencyLang::$rows['ru']['FORMAT_STRING'], Option::get('shef.currency', 'SYS_prev_ru', '')], ['# руб.', '# руб.']);
 
 $module = $given();
@@ -170,6 +175,7 @@ $module->UnInstallDB();
 Check::same('идентификатор модуля тот самый', $module->MODULE_ID, 'shef.currency');
 Check::same('настройка стёрта', Option::get('shef.currency', 'DEF_factor', 'нет'), 'нет');
 Check::same('вторая тоже', Option::get('shef.currency', 'DEF_sizeChange', 'нет'), 'нет');
+Check::same('обычное удаление сохраняет накопленные курсы', \Bitrix\Main\Application::getConnection()->exists, true);
 Check::same('агенты модуля сняты', CAgent::$removed, ['shef.currency']);
 Check::same('модуль снят с регистрации', CoreCalls::$unregistered, ['shef.currency']);
 Check::same('кеш сброшен', CoreCalls::$cacheCleaned, 1);
@@ -187,24 +193,26 @@ Check::same('агент уходит и с savedata = Y: без модуля е�
 
 $module = $given();
 $module->UnInstallDB(['savedata' => 'N']);
+Check::same('явная очистка удаляет историю', \Bitrix\Main\Application::getConnection()->exists, false);
 Check::same('savedata = N стирает', Option::get('shef.currency', 'DEF_factor', 'нет'), 'нет');
 
-Check::group('обработчики — те же, что в 1.x');
+Check::group('обработчики — из 1.x, знак BYN и REST «курс на дату»');
 
 $describe = static fn(array $call): string => $call[0].':'.$call[1].' -> '.ltrim($call[3], '\\').'::'.$call[4];
 $handlers = [
 	'main:OnAdminListDisplay -> Shef\\Currency\\Sync\\Events::onAdminListDisplayHandler',
 	'main:OnBeforeProlog -> Shef\\Currency\\Sync\\Events::onBeforePrologHandler',
 	'main:OnProlog -> Shef\\Currency\\Main\\Sign::onPrologHandler',
+	'rest:OnRestServiceBuildDescription -> Shef\\Currency\\Rest\\Service::onRestServiceBuildDescription',
 ];
 
 $module = $given();
 $module->InstallEvents();
-Check::same('ставятся три (два из 1.x и знак BYN)', array_map($describe, EventManager::$registered), $handlers);
+Check::same('ставятся четыре (два из 1.x, знак BYN и REST «курс на дату»)', array_map($describe, EventManager::$registered), $handlers);
 
 $module = $given();
 $module->UnInstallEvents();
-Check::same('снимаются те же три', array_map($describe, EventManager::$unregistered), $handlers);
+Check::same('снимаются те же четыре',array_map($describe, EventManager::$unregistered), $handlers);
 
 Check::group('зависимости');
 
