@@ -42,7 +42,7 @@ final class RateQuery
 		}
 
 		$date = is_string($params['DATE'] ?? null) ? trim($params['DATE']) : '';
-		$parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+		$parsed = preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
 		if(false === $parsed || $parsed->format('Y-m-d') !== $date)
 		{
 			throw new \InvalidArgumentException('DATE: нужна дата в формате ГГГГ-ММ-ДД');
