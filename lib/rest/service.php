@@ -32,6 +32,14 @@ final class Service
 	public const ERROR_RATE_NOT_FOUND = 'ERROR_RATE_NOT_FOUND';
 	public const ERROR_CORE = 'ERROR_CORE';
 
+	private static function requireReadAccess(): void
+	{
+		if(!Loader::includeModule('crm') || !\CCrmCurrency::CheckReadPermission(0))
+		{
+			throw new RestException('Нет права чтения валют CRM', 'ACCESS_DENIED', '403 Forbidden');
+		}
+	}
+
 	private const STATUS_WRONG_REQUEST = '400 Bad Request';
 	private const STATUS_NOT_FOUND = '404 Not Found';
 	private const STATUS_INTERNAL = '500 Internal Server Error';
@@ -62,6 +70,7 @@ final class Service
 	{
 		try
 		{
+			self::requireReadAccess();
 			$query = RateQuery::parse($params);
 		}
 		catch(\InvalidArgumentException $e)
@@ -92,7 +101,7 @@ final class Service
 		if(null !== $query['AMOUNT'])
 		{
 			$result['AMOUNT'] = $query['AMOUNT'];
-			$result['RESULT'] = RateQuery::convert($query['AMOUNT'], $rate);
+			$result['RESULT'] = self::convertedAmount($query['AMOUNT'], $rate);
 		}
 
 		return $result;
@@ -102,11 +111,16 @@ final class Service
 	{
 		try
 		{
+			self::requireReadAccess();
 			$q = RateQuery::parse($params);
 		}
 		catch(\InvalidArgumentException $e)
 		{
 			throw new RestException($e->getMessage(), self::ERROR_ARGUMENT, self::STATUS_WRONG_REQUEST);
+		}
+		if(!\Bitrix\Main\Application::getConnection()->isTableExists(\Shef\Currency\Main\CbrHistoryTable::getTableName()))
+		{
+			throw new RestException('Обновите схему в настройках shef.currency', self::ERROR_CORE, self::STATUS_INTERNAL);
 		}
 		$row = \Shef\Currency\Main\CbrHistoryTable::getByPrimary($q['DATE'])->fetch();
 		$quotes = $row ? json_decode($row['QUOTES'], true, 512, JSON_THROW_ON_ERROR) : [];
@@ -122,9 +136,19 @@ final class Service
 		if($q['AMOUNT'] !== null)
 		{
 			$result['AMOUNT'] = $q['AMOUNT'];
-			$result['RESULT'] = RateQuery::convert($q['AMOUNT'], $rate);
+			$result['RESULT'] = self::convertedAmount($q['AMOUNT'], $rate);
 		}
 		return $result;
+	}
+
+	private static function convertedAmount(float $amount, float $rate): float
+	{
+		$value = RateQuery::convert($amount, $rate);
+		if(!is_finite($value))
+		{
+			throw new RestException('AMOUNT выходит за пределы пересчёта', self::ERROR_ARGUMENT, self::STATUS_WRONG_REQUEST);
+		}
+		return $value;
 	}
 
 	/**
@@ -163,6 +187,8 @@ final class Service
 				'select' => ['DATE_RATE', 'RATE', 'RATE_CNT'],
 				'filter' => [
 					'=CURRENCY' => $currency,
+					'=BASE_CURRENCY' => $base,
+					'>RATE_CNT' => 0,
 					$filter => $date,
 					// Курс, поправленный руками в ноль, пропускается — берётся следующий до даты.
 					'>RATE' => 0,

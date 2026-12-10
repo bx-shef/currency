@@ -14,11 +14,27 @@ final class Cbr
 	public static function install(): void
 	{
 		$db = Application::getConnection();
+		if(!$db->lock('shef_currency_cbr_install', 10))
+		{
+			throw new \RuntimeException('Схема истории курсов занята');
+		}
+		try
+		{
+			self::ensureStorageAndAgent($db);
+		}
+		finally
+		{
+			$db->unlock('shef_currency_cbr_install');
+		}
+	}
+
+	private static function ensureStorageAndAgent(object $db): void
+	{
 		if(!$db->isTableExists(CbrHistoryTable::getTableName()))
 		{
 			CbrHistoryTable::getEntity()->createDbTable();
 		}
-		if(!\CAgent::GetList([], ['MODULE_ID' => Constants::MODULE_ID, 'NAME' => self::AGENT])->Fetch())
+		if(!\CAgent::GetList([], ['MODULE_ID' => Constants::MODULE_ID, '=NAME' => self::AGENT])->Fetch())
 		{
 			if(!\CAgent::AddAgent(self::AGENT, Constants::MODULE_ID, 'N', 3600))
 			{

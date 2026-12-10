@@ -10,6 +10,25 @@ namespace Bitrix\Main\ORM\Data
 		public static function getEntity(): object
 		{
 			return new class {
+				public function getConnection(): object
+				{
+					return new class {
+						public function getSqlHelper(): object { return $this; }
+						public function prepareMerge(string $table, array $keys, array $insert, array $update): array
+						{
+							if($keys !== ['DAY_KEY'] || $update !== array_diff_key($insert, ['DAY_KEY' => true]))
+							{
+								throw new \LogicException('Некорректный ключ обновления');
+							}
+							return [json_encode($insert, JSON_THROW_ON_ERROR)];
+						}
+						public function queryExecute(string $command): void
+						{
+							$row = json_decode($command, true, 512, JSON_THROW_ON_ERROR);
+							DataManager::$rows[$row['DAY_KEY']] = $row;
+						}
+					};
+				}
 				public function createDbTable(): void
 				{
 					\Bitrix\Main\Application::getConnection()->exists = true;
@@ -34,7 +53,7 @@ namespace
 		public static array $cbrAgents = [];
 		public static function GetList(array $order, array $filter): object
 		{
-			return new class(isset(self::$cbrAgents[$filter['NAME']])) {
+			return new class(isset(self::$cbrAgents[$filter['=NAME']])) {
 				public function __construct(private bool $found) {}
 				public function Fetch(): bool { return $this->found; }
 			};

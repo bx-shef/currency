@@ -95,7 +95,21 @@ Class shef_currency
 	 */
 	public function InstallDB(array $arParams = []): bool
 	{
+		$wasInstalled = IsModuleInstalled($this->MODULE_ID);
 		RegisterModule($this->MODULE_ID);
+		try
+		{
+			\Bitrix\Main\Loader::includeModule($this->MODULE_ID);
+			\Shef\Currency\Sync\Cbr::install();
+		}
+		catch(\Throwable $e)
+		{
+			if(!$wasInstalled)
+			{
+				UnRegisterModule($this->MODULE_ID);
+			}
+			throw $e;
+		}
 		
 		try
 		{
@@ -113,7 +127,6 @@ Class shef_currency
 		
 		}
 		
-		\Shef\Currency\Sync\Cbr::install();
 		$this->installSign();
 		
 		
@@ -172,7 +185,10 @@ Class shef_currency
 		 */
 		if(($arParams['savedata'] ?? 'N') !== 'Y')
 		{
-			\Shef\Currency\Sync\Cbr::uninstall();
+			if(($arParams['savedata'] ?? null) === 'N')
+			{
+				\Shef\Currency\Sync\Cbr::uninstall();
+			}
 			Config\Option::delete($this->MODULE_ID);
 		}
 		

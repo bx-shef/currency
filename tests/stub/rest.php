@@ -7,6 +7,15 @@
  * 2026-12-08): код ошибки строкой, статус HTTP строкой.
  */
 
+namespace
+{
+	class CCrmCurrency
+	{
+		public static bool $canRead = true;
+		public static function CheckReadPermission(int $id): bool { return self::$canRead; }
+	}
+}
+
 namespace Bitrix\Rest
 {
 	if(!class_exists(RestException::class))

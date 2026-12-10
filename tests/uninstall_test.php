@@ -175,6 +175,7 @@ $module->UnInstallDB();
 Check::same('идентификатор модуля тот самый', $module->MODULE_ID, 'shef.currency');
 Check::same('настройка стёрта', Option::get('shef.currency', 'DEF_factor', 'нет'), 'нет');
 Check::same('вторая тоже', Option::get('shef.currency', 'DEF_sizeChange', 'нет'), 'нет');
+Check::same('обычное удаление сохраняет накопленные курсы', \Bitrix\Main\Application::getConnection()->exists, true);
 Check::same('агенты модуля сняты', CAgent::$removed, ['shef.currency']);
 Check::same('модуль снят с регистрации', CoreCalls::$unregistered, ['shef.currency']);
 Check::same('кеш сброшен', CoreCalls::$cacheCleaned, 1);
@@ -192,6 +193,7 @@ Check::same('агент уходит и с savedata = Y: без модуля е�
 
 $module = $given();
 $module->UnInstallDB(['savedata' => 'N']);
+Check::same('явная очистка удаляет историю', \Bitrix\Main\Application::getConnection()->exists, false);
 Check::same('savedata = N стирает', Option::get('shef.currency', 'DEF_factor', 'нет'), 'нет');
 
 Check::group('обработчики — из 1.x, знак BYN и REST «курс на дату»');
