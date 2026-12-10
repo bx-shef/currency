@@ -94,6 +94,7 @@ if(\Shef\Options\Main\Utils::getCMainApplication()?->GetGroupRight($options->mod
 	\Shef\Currency\Main\Sign::apply();
 	// REST «курс на дату» (2.2.0) — тот же случай: обработчик ставит установщик, обновлению — здесь.
 	\Shef\Currency\Rest\Service::ensureInstalled();
+	\Shef\Currency\Sync\Cbr::install();
 }
 
 // Агента ставит установщик. Страница ставит его, только если его нет, —

@@ -26,6 +26,7 @@ require_once $root.'/tests/stub/autoload.php';
 require_once $root.'/tests/stub/shef.php';
 require_once $root.'/tests/stub/currencylang.php';
 require_once $root.'/tests/assert.php';
+require_once __DIR__.'/stub/cbr.php';
 
 use Bitrix\Main\Config\Option;
 use Bitrix\Main\EventManager;
@@ -61,6 +62,7 @@ if(!class_exists('CModule'))
 
 class CAgent
 {
+	use CbrTestAgent;
 	/** @var string[] чьи агенты сняты */
 	public static array $removed = [];
 
@@ -128,6 +130,8 @@ Check::group('установка ставит агент');
 
 $module = $given();
 Check::same('InstallDB отработал', $module->InstallDB(), true);
+Check::same('таблица истории ЦБ РФ создана', \Bitrix\Main\Application::getConnection()->exists, true);
+Check::same('агент ЦБ РФ ежечасный', array_values(CAgent::$cbrAgents), [3600]);
 Check::same('агент курсов поставлен — выключенным', array_map(
 	static fn(array $agent): array => [$agent['name'], $agent['module'], $agent['active']],
 	\Shef\InSync\Agents\Manager::$installed
@@ -146,6 +150,7 @@ $module = $given();
 CCurrencyLang::$rows = ['ru' => ['FORMAT_STRING' => '# руб.']];
 $module->InstallDB();
 $module->UnInstallDB(['savedata' => 'Y']);
+Check::same('сохранена история ЦБ РФ', \Bitrix\Main\Application::getConnection()->exists, true);
 Check::same('savedata = Y — формат тоже возвращён, прежний остаётся в настройках', [CCurrencyLang::$rows['ru']['FORMAT_STRING'], Option::get('shef.currency', 'SYS_prev_ru', '')], ['# руб.', '# руб.']);
 
 $module = $given();

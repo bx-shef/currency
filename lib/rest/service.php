@@ -42,6 +42,7 @@ final class Service
 		return [
 			self::SCOPE => [
 				self::METHOD => [self::class, 'rate'],
+				'crm.currency.sh.cbr.rate' => [self::class, 'cbrRate'],
 			],
 		];
 	}
@@ -94,6 +95,35 @@ final class Service
 			$result['RESULT'] = RateQuery::convert($query['AMOUNT'], $rate);
 		}
 
+		return $result;
+	}
+
+	public static function cbrRate(array $params, mixed $nav = null, mixed $server = null): array
+	{
+		try
+		{
+			$q = RateQuery::parse($params);
+		}
+		catch(\InvalidArgumentException $e)
+		{
+			throw new RestException($e->getMessage(), self::ERROR_ARGUMENT, self::STATUS_WRONG_REQUEST);
+		}
+		$row = \Shef\Currency\Main\CbrHistoryTable::getByPrimary($q['DATE'])->fetch();
+		$quotes = $row ? json_decode($row['QUOTES'], true, 512, JSON_THROW_ON_ERROR) : [];
+		$quotes['RUB'] = ['RATE' => 1.0, 'RATE_CNT' => 1];
+		if(!$row || !isset($quotes[$q['FROM']], $quotes[$q['TO']]))
+		{
+			throw new RestException('Нет котировки ЦБ РФ за запрошенный день', self::ERROR_RATE_NOT_FOUND, self::STATUS_NOT_FOUND);
+		}
+		$rate = RateQuery::cross($quotes[$q['FROM']], $quotes[$q['TO']]);
+		$result = ['SOURCE' => 'CBR', 'BASE' => 'RUB', 'DATE' => $q['DATE'], 'FROM' => $q['FROM'], 'TO' => $q['TO'],
+			'RATE' => $rate, 'RATE_DATE_FROM' => $q['FROM'] === 'RUB' ? null : $row['RATE_DAY'],
+			'RATE_DATE_TO' => $q['TO'] === 'RUB' ? null : $row['RATE_DAY']];
+		if($q['AMOUNT'] !== null)
+		{
+			$result['AMOUNT'] = $q['AMOUNT'];
+			$result['RESULT'] = RateQuery::convert($q['AMOUNT'], $rate);
+		}
 		return $result;
 	}
 

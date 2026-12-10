@@ -23,6 +23,8 @@ require_once $root.'/tests/stub/autoload.php';
 require_once $root.'/tests/stub/shef.php';
 require_once $root.'/tests/stub/currencylang.php';
 require_once $root.'/tests/assert.php';
+require_once __DIR__.'/stub/cbr.php';
+class CAgent { use CbrTestAgent; }
 
 use Bitrix\Main\Localization\Loc;
 use Bitrix\Currency\CurrencyManager;

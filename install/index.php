@@ -113,6 +113,7 @@ Class shef_currency
 		
 		}
 		
+		\Shef\Currency\Sync\Cbr::install();
 		$this->installSign();
 		
 		
@@ -171,6 +172,7 @@ Class shef_currency
 		 */
 		if(($arParams['savedata'] ?? 'N') !== 'Y')
 		{
+			\Shef\Currency\Sync\Cbr::uninstall();
 			Config\Option::delete($this->MODULE_ID);
 		}
 		

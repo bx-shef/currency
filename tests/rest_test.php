@@ -60,7 +60,7 @@ $error = static function(array $params): array
 Check::group('описание для REST');
 
 Check::same('метод в скоупе crm', Service::onRestServiceBuildDescription(), [
-	'crm' => ['crm.currency.sh.rate' => [Service::class, 'rate']],
+	'crm' => ['crm.currency.sh.rate' => [Service::class, 'rate'], 'crm.currency.sh.cbr.rate' => [Service::class, 'cbrRate']],
 ]);
 
 Check::group('курс на дату');
