@@ -129,7 +129,7 @@ Check::same('ставится один раз', EventManager::$registered, [
 $given();
 CurrencyRateTable::add('EUR', '2026-12-08', 106.304, 1, 'RUB');
 CurrencyRateTable::add('EUR', '2026-12-09', 3.7, 0);
-$q = ['FROM' => 'EUR', 'TO' => 'BYN', 'DATE' => '2026-12-09', 'AMOUNT' => 100];
+$q = ['FROM' => 'EUR', 'TO' => 'BYN', 'DATE' => '2026-12-10', 'AMOUNT' => 100];
 Check::same('положительный номинал и нужная база', Service::rate($q)['RESULT'], 329.13);
 Check::same('переполнение', $error(array_merge($q, ['AMOUNT' => 1e308])), ['ERROR_ARGUMENT', '400 Bad Request']);
 Check::same('ноль внутри даты', $error(array_merge($q, ['DATE' => "2026-\0-09"])), ['ERROR_ARGUMENT', '400 Bad Request']);
